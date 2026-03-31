@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grocery Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1a0f;
+    --surface: #162016;
+    --surface2: #1d2b1d;
+    --border: #2a3d2a;
+    --accent: #7fff5f;
+    --accent-dim: #4ab835;
+    --accent-glow: rgba(127,255,95,0.12);
+    --text: #e8f5e8;
+    --text-muted: #7a9e7a;
+    --danger: #ff6b6b;
+    --tax1: #5fc9ff;
+    --tax2: #ffb347;
+    --total-bg: #0a150a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(127,255,95,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(127,255,95,0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .logo-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    background: var(--accent-glow);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  h1 span {
+    color: var(--accent);
+  }
+
+  /* Totals bar */
+  .totals-bar {
+    background: var(--total-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .totals-bar::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+  }
+
+  .total-row + .total-row {
+    border-top: 1px solid var(--border);
+    margin-top: 6px;
+    padding-top: 12px;
+  }
+
+  .total-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .total-label.gst { color: var(--tax1); }
+  .total-label.hst { color: var(--tax2); }
+
+  .total-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+    transition: transform 0.15s ease;
+  }
+
+  .total-value.gst { color: var(--tax1); font-size: 14px; }
+  .total-value.hst { color: var(--tax2); font-size: 14px; }
+
+  .total-value.grand {
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(127,255,95,0.3);
+  }
+
+  .grand-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--accent-dim);
+  }
+
+  .grand-label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-dim);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Tax badges */
+  .tax-badges {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .tax-badge {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .tax-badge-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .tax-badge-label.gst { color: var(--tax1); }
+  .tax-badge-label.hst { color: var(--tax2); }
+
+  .tax-badge-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  /* Input section */
+  .add-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 14px;
+  }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 90px 90px;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 5px;
+  }
+
+  input[type="text"],
+  input[type="number"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input:focus {
+    border-color: var(--accent-dim);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  input::placeholder { color: var(--text-muted); opacity: 0.5; }
+
+  /* Hide number arrows */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .btn-add {
+    width: 100%;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.2s;
+  }
+
+  .btn-add:hover {
+    background: #96ff78;
+    box-shadow: 0 4px 20px rgba(127,255,95,0.25);
+  }
+
+  .btn-add:active { transform: scale(0.98); }
+
+  /* Item list */
+  .list-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .item-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .item-count span {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .btn-clear {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--danger);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .btn-clear:hover {
+    background: rgba(255,107,107,0.1);
+    border-color: var(--danger);
+  }
+
+  .items-list {
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .items-list::-webkit-scrollbar { width: 4px; }
+  .items-list::-webkit-scrollbar-track { background: transparent; }
+  .items-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    animation: slideIn 0.2s ease;
+    gap: 10px;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .item:last-child { border-bottom: none; }
+
+  .item-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .item-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .item-total {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .btn-remove {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    font-size: 16px;
+    line-height: 1;
+    border-radius: 4px;
+    transition: color 0.15s, background 0.15s;
+    flex-shrink: 0;
+  }
+
+  .btn-remove:hover {
+    color: var(--danger);
+    background: rgba(255,107,107,0.1);
+  }
+
+  .empty-state {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+
+  .empty-icon { font-size: 28px; margin-bottom: 8px; }
+
+  /* Pulse animation for totals when updated */
+  @keyframes pulse {
+    0%   { opacity: 1; }
+    50%  { opacity: 0.5; }
+    100% { opacity: 1; }
+  }
+
+  .updating {
+    animation: pulse 0.3s ease;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo-tag">🛒 BC, Canada</div>
+    <h1>Grocery<span>Calc</span></h1>
+  </header>
+
+  <!-- Tax Badges -->
+  <div class="tax-badges">
+    <div class="tax-badge">
+      <span class="tax-badge-label gst">GST</span>
+      <span class="tax-badge-pct">5%</span>
+    </div>
+    <div class="tax-badge">
+      <span class="tax-badge-label hst">PST</span>
+      <span class="tax-badge-pct">7%</span>
+    </div>
+  </div>
+
+  <!-- Totals Bar -->
+  <div class="totals-bar">
+    <div class="total-row">
+      <span class="total-label gst">GST (5%)</span>
+      <span class="total-value gst" id="gst-amt">$0.00</span>
+    </div>
+    <div class="total-row">
+      <span class="total-label hst">PST (7%)</span>
+      <span class="total-value hst" id="hst-amt">$0.00</span>
+    </div>
+    <div class="total-row">
+      <span class="total-label">Subtotal</span>
+      <span class="total-value" id="subtotal">$0.00</span>
+    </div>
+    <div class="grand-row">
+      <span class="grand-label">Total + Tax</span>
+      <span class="total-value grand" id="grand-total">$0.00</span>
+    </div>
+  </div>
+
+  <!-- Add Item -->
+  <div class="add-section">
+    <div class="section-title">Add Item</div>
+    <div class="input-row">
+      <div>
+        <label for="item-name">Item Name</label>
+        <input type="text" id="item-name" placeholder="e.g. Apples" autocomplete="off">
+      </div>
+      <div>
+        <label for="item-price">Price ($)</label>
+        <input type="number" id="item-price" placeholder="0.00" step="0.01" min="0">
+      </div>
+      <div>
+        <label for="item-qty">Qty</label>
+        <input type="number" id="item-qty" placeholder="1" step="1" min="1" value="1">
+      </div>
+    </div>
+    <button class="btn-add" onclick="addItem()">+ Add to Cart</button>
+  </div>
+
+  <!-- Item List -->
+  <div class="list-section">
+    <div class="list-header">
+      <span class="item-count">Items: <span id="item-count">0</span></span>
+      <button class="btn-clear" onclick="clearAll()">Clear All</button>
+    </div>
+    <div class="items-list" id="items-list">
+      <div class="empty-state">
+        <div class="empty-icon">🛒</div>
+        No items added yet
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const GST = 0.05;
+  const PST = 0.07;
+  let items = [];
+
+  function fmt(n) {
+    return '$' + n.toFixed(2);
+  }
+
+  function addItem() {
+    const nameEl  = document.getElementById('item-name');
+    const priceEl = document.getElementById('item-price');
+    const qtyEl   = document.getElementById('item-qty');
+
+    const name  = nameEl.value.trim() || 'Item';
+    const price = parseFloat(priceEl.value);
+    const qty   = parseInt(qtyEl.value) || 1;
+
+    if (isNaN(price) || price < 0) {
+      priceEl.focus();
+      priceEl.style.borderColor = 'var(--danger)';
+      setTimeout(() => priceEl.style.borderColor = '', 800);
+      return;
+    }
+
+    items.push({ id: Date.now(), name, price, qty });
+    render();
+
+    nameEl.value  = '';
+    priceEl.value = '';
+    qtyEl.value   = '1';
+    nameEl.focus();
+  }
+
+  function removeItem(id) {
+    items = items.filter(i => i.id !== id);
+    render();
+  }
+
+  function clearAll() {
+    if (items.length === 0) return;
+    items = [];
+    render();
+  }
+
+  function animateEl(id) {
+    const el = document.getElementById(id);
+    el.classList.remove('updating');
+    void el.offsetWidth;
+    el.classList.add('updating');
+  }
+
+  function render() {
+    const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+    const gstAmt   = subtotal * GST;
+    const pstAmt   = subtotal * PST;
+    const grand    = subtotal + gstAmt + pstAmt;
+
+    ['subtotal','gst-amt','hst-amt','grand-total'].forEach(animateEl);
+
+    document.getElementById('subtotal').textContent    = fmt(subtotal);
+    document.getElementById('gst-amt').textContent     = fmt(gstAmt);
+    document.getElementById('hst-amt').textContent     = fmt(pstAmt);
+    document.getElementById('grand-total').textContent = fmt(grand);
+    document.getElementById('item-count').textContent  = items.length;
+
+    const list = document.getElementById('items-list');
+
+    if (items.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">🛒</div>No items added yet</div>`;
+      return;
+    }
+
+    list.innerHTML = items.map(i => `
+      <div class="item">
+        <div class="item-info">
+          <div class="item-name">${escHtml(i.name)}</div>
+          <div class="item-meta">${fmt(i.price)} × ${i.qty}</div>
+        </div>
+        <span class="item-total">${fmt(i.price * i.qty)}</span>
+        <button class="btn-remove" onclick="removeItem(${i.id})" title="Remove">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') addItem();
+  });
+</script>
+</body>
+</html>
