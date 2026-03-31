@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Grocery Calculator</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -241,9 +241,11 @@
     padding: 10px 12px;
     color: var(--text);
     font-family: 'DM Mono', monospace;
-    font-size: 14px;
+    font-size: 16px; /* Minimum 16px prevents iOS auto-zoom on focus */
     outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
   }
 
   input:focus {
@@ -422,6 +424,50 @@
   .updating {
     animation: pulse 0.3s ease;
   }
+
+  /* ── Mobile responsive ── */
+  @media (max-width: 400px) {
+    body { padding: 16px 12px 40px; }
+
+    h1 { font-size: 24px; }
+
+    .totals-bar { padding: 16px; }
+
+    .total-value.grand { font-size: 22px; }
+
+    /* Stack price + qty inputs below name on very small screens */
+    .input-row {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+    }
+    .input-row > div:first-child {
+      grid-column: 1 / -1;
+    }
+
+    .add-section { padding: 16px; }
+
+    .item { padding: 12px 14px; }
+  }
+
+  /* Touch-friendly: larger tap targets for buttons */
+  @media (hover: none) and (pointer: coarse) {
+    .btn-add {
+      padding: 15px;
+      font-size: 16px;
+    }
+    .btn-remove {
+      padding: 8px 10px;
+      font-size: 18px;
+    }
+    .btn-clear {
+      padding: 8px 14px;
+    }
+    /* Taller inputs for easier tapping */
+    input[type="text"],
+    input[type="number"] {
+      padding: 13px 12px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -503,7 +549,18 @@
 <script>
   const GST = 0.05;
   const PST = 0.07;
+  const STORAGE_KEY = 'groceryCalcItems';
+
+  // Load from localStorage on startup, fall back to empty array
   let items = [];
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) items = JSON.parse(saved);
+  } catch(e) { items = []; }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch(e) {}
+  }
 
   function fmt(n) {
     return '$' + n.toFixed(2);
@@ -526,6 +583,7 @@
     }
 
     items.push({ id: Date.now(), name, price, qty });
+    save();
     render();
 
     nameEl.value  = '';
@@ -536,12 +594,14 @@
 
   function removeItem(id) {
     items = items.filter(i => i.id !== id);
+    save();
     render();
   }
 
   function clearAll() {
     if (items.length === 0) return;
     items = [];
+    try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
     render();
   }
 
@@ -593,6 +653,9 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter') addItem();
   });
+
+  // Render on load (shows saved items immediately)
+  render();
 </script>
 </body>
 </html>
